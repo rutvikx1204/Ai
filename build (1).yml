@@ -1,0 +1,403 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project files banao
+        run: |
+          mkdir -p "$(dirname 'app/build.gradle.kts')"
+          cat > 'app/build.gradle.kts' <<'ORB_EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.orbbuddy"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.orbbuddy"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          ORB_EOF
+          mkdir -p "$(dirname 'app/src/main/AndroidManifest.xml')"
+          cat > 'app/src/main/AndroidManifest.xml' <<'ORB_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:label="@string/app_name"
+                  android:theme="@android:style/Theme.Material.Light">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".OrbService"
+                      android:exported="false"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/accessibility_config" />
+                  </service>
+              </application>
+          </manifest>
+          ORB_EOF
+          mkdir -p "$(dirname 'app/src/main/assets/orb.html')"
+          cat > 'app/src/main/assets/orb.html' <<'ORB_EOF'
+          <!DOCTYPE html>
+          <html><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>
+          html,body{margin:0;background:transparent;overflow:hidden}
+          #w{display:flex;align-items:flex-end;height:100vh}
+          #bot{width:104px;height:104px;flex:none}
+          #b{flex:1;margin:0 0 26px -6px;padding:8px 11px;border-radius:18px 18px 18px 5px;background:rgba(255,255,255,.96);color:#3d2a22;border:2px solid #d97757;font:12.5px/1.35 system-ui,sans-serif;display:none;max-height:92px;overflow:hidden}
+          </style></head><body>
+          <div id="w"><canvas id="bot" width="300" height="300"></canvas><div id="b"></div></div>
+          <script>
+          (function(){
+          var c=document.getElementById('bot'),x=c.getContext('2d'),S=300,C=150,T=6.2832;
+
+          var P=[];
+          for(var i=0;i<200;i++){var sh=Math.random()<.75;P.push({r:sh?96+Math.random()*30:Math.random()*90,th:Math.random()*T,ph:Math.acos(2*Math.random()-1),s:Math.random()*2+.6,k:Math.random(),f:Math.random()*6})}
+          function ring(t,r,w,dash,sp,al){x.save();x.translate(C,C);x.rotate(t*sp);x.strokeStyle='rgba(255,150,40,'+al+')';x.lineWidth=w;x.setLineDash(dash);x.beginPath();x.arc(0,0,r,0,T);x.stroke();x.restore()}
+          var last=0;function frame(t){if(t-last<33){requestAnimationFrame(frame);return}last=t;
+          x.globalCompositeOperation='source-over';x.setLineDash([]);x.clearRect(0,0,S,S);
+          x.globalCompositeOperation='lighter';
+          var ay=t*.0004,ax=.5+Math.sin(t*.0002)*.25,cy=Math.cos(ay),sy=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax);
+          for(var i=0;i<P.length;i++){var p=P[i],sp=Math.sin(p.ph),X=p.r*sp*Math.cos(p.th),Y=p.r*Math.cos(p.ph),Z=p.r*sp*Math.sin(p.th);
+          var X1=X*cy+Z*sy,Z1=-X*sy+Z*cy,Y1=Y*cx-Z1*sx,Z2=Y*sx+Z1*cx;
+          var d=(Z2+130)/260,a=(.2+.8*d)*(.5+.5*Math.sin(t*.004+p.f));
+          x.fillStyle='rgba(255,'+(120+p.k*110|0)+','+(20+p.k*40|0)+','+a.toFixed(2)+')';
+          if(p.k>.5)x.fillRect(C+X1,C+Y1,p.s*3,p.s*.8);else x.fillRect(C+X1,C+Y1,p.s*.8,p.s*3)}
+          ring(t,140,1.5,[40,10,4,10],.0003,.7);ring(t,131,1,[2,6],-.0005,.5);ring(t,84,1.2,[60,30],.0008,.45);
+          x.save();x.translate(C,C);x.rotate(-t*.0009);x.strokeStyle='rgba(255,190,70,.85)';x.lineWidth=3;x.beginPath();x.arc(0,0,66,.5,2.3);x.stroke();x.restore();
+          x.shadowBlur=0;
+          var cg=x.createRadialGradient(C,C,0,C,C,42);cg.addColorStop(0,'rgba(255,190,40,1)');cg.addColorStop(.4,'rgba(255,120,20,.6)');cg.addColorStop(1,'rgba(255,100,0,0)');
+          x.fillStyle=cg;x.beginPath();x.arc(C,C,40+Math.sin(t*.003)*4,0,T);x.fill();
+          x.lineWidth=1.4;
+          for(var k=0;k<4;k++){x.strokeStyle='rgba(255,150,20,.95)';x.beginPath();
+          for(var a=0,f=1;a<=9;a+=.15){var rr=4+a*3.2,ang=a+t*.002*(1+k*.3)+k*1.57,px=C+Math.cos(ang)*rr*1.2,py=C+Math.sin(ang)*rr*.8;if(f){x.moveTo(px,py);f=0}else x.lineTo(px,py)}x.stroke()}
+          x.shadowBlur=0;x.fillStyle='rgba(255,150,40,.85)';
+          x.fillRect(6,8,70,4);x.fillRect(6,15,26,2);x.fillRect(S-8,70,3,110);x.fillRect(6,150,3,1);
+          requestAnimationFrame(frame)}
+          requestAnimationFrame(frame);
+          })();
+          </script>
+          <script>
+          var tm,hd,b=document.getElementById('b');
+          function say(t){clearTimeout(tm);clearTimeout(hd);b.style.display='block';b.textContent='';var k=0;
+          (function s(){if(k<=t.length){b.textContent=t.slice(0,k++);tm=setTimeout(s,28)}else{hd=setTimeout(function(){b.style.display='none'},20000)}})()}
+          </script>
+          </body></html>
+          ORB_EOF
+          mkdir -p "$(dirname 'app/src/main/java/com/orbbuddy/MainActivity.kt')"
+          cat > 'app/src/main/java/com/orbbuddy/MainActivity.kt' <<'ORB_EOF'
+          package com.orbbuddy
+
+          import android.app.Activity
+          import android.content.Context
+          import android.content.Intent
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.text.InputType
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val sp = getSharedPreferences("cfg", Context.MODE_PRIVATE)
+                  val pad = (20 * resources.displayMetrics.density).toInt()
+                  val root = LinearLayout(this)
+                  root.orientation = LinearLayout.VERTICAL
+                  root.setPadding(pad, pad, pad, pad)
+
+                  val info = TextView(this)
+                  info.textSize = 15f
+                  info.text = "Orb Buddy\n\n1) Neeche Claude API key daal kar Save karo.\n" +
+                      "2) 'Accessibility on karo' dabao, Orb Buddy chuno aur ON karo.\n" +
+                      "3) Orb screen par aa jayega. Koi bhi app kholo, wo screen ke hisab se bolega.\n\n" +
+                      "Dhyan: screen ka text (password chhod kar) AI ko bheja jata hai."
+                  val key = EditText(this)
+                  key.hint = "Claude API key (sk-ant-...)"
+                  key.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                  key.setText(sp.getString("key", ""))
+
+                  val save = Button(this)
+                  save.text = "Key save karo"
+                  save.setOnClickListener {
+                      sp.edit().putString("key", key.text.toString().trim()).apply()
+                      Toast.makeText(this, "Save ho gaya", Toast.LENGTH_SHORT).show()
+                  }
+                  val acc = Button(this)
+                  acc.text = "Accessibility on karo"
+                  acc.setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+
+                  root.addView(info)
+                  root.addView(key)
+                  root.addView(save)
+                  root.addView(acc)
+                  val sv = ScrollView(this)
+                  sv.addView(root)
+                  setContentView(sv)
+              }
+          }
+          ORB_EOF
+          mkdir -p "$(dirname 'app/src/main/java/com/orbbuddy/OrbService.kt')"
+          cat > 'app/src/main/java/com/orbbuddy/OrbService.kt' <<'ORB_EOF'
+          package com.orbbuddy
+
+          import android.accessibilityservice.AccessibilityService
+          import android.content.Context
+          import android.graphics.Color
+          import android.graphics.PixelFormat
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.WindowManager
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.net.HttpURLConnection
+          import java.net.URL
+
+          class OrbService : AccessibilityService() {
+
+              private val handler = Handler(Looper.getMainLooper())
+              private lateinit var wm: WindowManager
+              private lateinit var lp: WindowManager.LayoutParams
+              private var web: WebView? = null
+              private var lastSig = ""
+              private var lastCall = 0L
+              private var busy = false
+              private val job = Runnable { analyze() }
+
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+              override fun onServiceConnected() {
+                  super.onServiceConnected()
+                  showOrb()
+              }
+
+              private fun showOrb() {
+                  wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                  lp = WindowManager.LayoutParams(
+                      dp(290), dp(130),
+                      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                      PixelFormat.TRANSLUCENT
+                  )
+                  lp.gravity = Gravity.TOP or Gravity.START
+                  lp.x = dp(40)
+                  lp.y = dp(300)
+
+                  val v = WebView(this)
+                  v.setBackgroundColor(Color.TRANSPARENT)
+                  v.settings.javaScriptEnabled = true
+                  v.webViewClient = object : WebViewClient() {
+                      override fun onPageFinished(view: WebView?, url: String?) {
+                          say("Hey! Main yahin hoon, screen par nazar rakh raha hoon ✨")
+                      }
+                  }
+                  v.loadUrl("file:///android_asset/orb.html")
+
+                  var sx = 0f; var sy = 0f; var ox = 0; var oy = 0
+                  v.setOnTouchListener { _, e ->
+                      when (e.action) {
+                          MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y }
+                          MotionEvent.ACTION_MOVE -> {
+                              lp.x = ox + (e.rawX - sx).toInt()
+                              lp.y = oy + (e.rawY - sy).toInt()
+                              wm.updateViewLayout(v, lp)
+                          }
+                      }
+                      true
+                  }
+                  web = v
+                  wm.addView(v, lp)
+              }
+
+              private fun say(t: String) {
+                  web?.evaluateJavascript("say(" + JSONObject.quote(t) + ")", null)
+              }
+
+              override fun onAccessibilityEvent(e: AccessibilityEvent?) {
+                  if (e == null) return
+                  if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                      e.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
+                  if (e.packageName == packageName) return
+                  schedule(2500)
+              }
+
+              private fun schedule(ms: Long) {
+                  handler.removeCallbacks(job)
+                  handler.postDelayed(job, ms)
+              }
+
+              private fun analyze() {
+                  val now = System.currentTimeMillis()
+                  if (busy) { schedule(3000); return }
+                  if (now - lastCall < 8000) { schedule(8000 - (now - lastCall)); return }
+                  val root = rootInActiveWindow ?: return
+                  val pkg = root.packageName?.toString() ?: return
+                  if (pkg == packageName) return
+                  val sb = StringBuilder()
+                  collect(root, sb, 0)
+                  val text = sb.toString()
+                  val sig = pkg + text.hashCode()
+                  if (sig == lastSig || text.isBlank()) return
+                  lastSig = sig
+                  lastCall = now
+                  busy = true
+                  Thread {
+                      val reply = askClaude(pkg, text)
+                      handler.post {
+                          busy = false
+                          if (reply != null) say(reply)
+                      }
+                  }.start()
+              }
+
+              private fun collect(n: AccessibilityNodeInfo?, sb: StringBuilder, d: Int) {
+                  if (n == null || d > 25 || sb.length > 1800) return
+                  if (n.isPassword) return
+                  if (n.isVisibleToUser) {
+                      val t = n.text?.toString() ?: n.contentDescription?.toString()
+                      if (!t.isNullOrBlank() && t.length < 300) sb.append(t.trim()).append('\n')
+                  }
+                  for (i in 0 until n.childCount) collect(n.getChild(i), sb, d + 1)
+              }
+
+              private fun askClaude(pkg: String, text: String): String? {
+                  val key = getSharedPreferences("cfg", Context.MODE_PRIVATE).getString("key", "") ?: ""
+                  if (key.isBlank()) return "Pehle Orb Buddy app mein API key save karo 🔑"
+                  return try {
+                      val system = "Tum ek chhota AI dost ho jo user ki phone screen par orb ban kar rehta hai. " +
+                          "Neeche app ka naam aur screen ka text hai. Hinglish (Roman Hindi) mein sirf 1-2 chhote " +
+                          "vakyon mein batao ki user kya dekh ya kar raha hai (jaise video ka topic, reels ka type) " +
+                          "aur ek kaam ki baat batao. Zyada se zyada 1 emoji. Password, OTP, bank jaisi private " +
+                          "cheezon ka zikr mat karo."
+                      val body = JSONObject()
+                          .put("model", "claude-haiku-5-5")
+                          .put("max_tokens", 150)
+                          .put("system", system)
+                          .put("messages", JSONArray().put(
+                              JSONObject().put("role", "user")
+                                  .put("content", "App: $pkg\nScreen text:\n$text")))
+                      val c = URL("https://api.anthropic.com/v1/messages").openConnection() as HttpURLConnection
+                      c.requestMethod = "POST"
+                      c.setRequestProperty("x-api-key", key)
+                      c.setRequestProperty("anthropic-version", "2023-06-01")
+                      c.setRequestProperty("content-type", "application/json")
+                      c.connectTimeout = 15000
+                      c.readTimeout = 30000
+                      c.doOutput = true
+                      c.outputStream.use { it.write(body.toString().toByteArray()) }
+                      val code = c.responseCode
+                      val resp = (if (code in 200..299) c.inputStream else c.errorStream).bufferedReader().readText()
+                      if (code !in 200..299) return "API error $code, key ya internet check karo"
+                      JSONObject(resp).getJSONArray("content").getJSONObject(0).getString("text").trim()
+                  } catch (ex: Exception) {
+                      "Net ya API mein dikkat aayi: " + (ex.message ?: "")
+                  }
+              }
+
+              override fun onInterrupt() {}
+
+              override fun onDestroy() {
+                  handler.removeCallbacks(job)
+                  web?.let { try { wm.removeView(it) } catch (_: Exception) {} ; it.destroy() }
+                  super.onDestroy()
+              }
+          }
+          ORB_EOF
+          mkdir -p "$(dirname 'app/src/main/res/values/strings.xml')"
+          cat > 'app/src/main/res/values/strings.xml' <<'ORB_EOF'
+          <resources>
+              <string name="app_name">Orb Buddy</string>
+              <string name="service_desc">Screen par orb dikhata hai aur screen ka text padh kar AI se jankari deta hai.</string>
+          </resources>
+          ORB_EOF
+          mkdir -p "$(dirname 'app/src/main/res/xml/accessibility_config.xml')"
+          cat > 'app/src/main/res/xml/accessibility_config.xml' <<'ORB_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:description="@string/service_desc"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagIncludeNotImportantViews"
+              android:canRetrieveWindowContent="true"
+              android:notificationTimeout="500" />
+          ORB_EOF
+          mkdir -p "$(dirname 'build.gradle.kts')"
+          cat > 'build.gradle.kts' <<'ORB_EOF'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          ORB_EOF
+          mkdir -p "$(dirname 'gradle.properties')"
+          cat > 'gradle.properties' <<'ORB_EOF'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=true
+          ORB_EOF
+          mkdir -p "$(dirname 'gradle/wrapper/gradle-wrapper.properties')"
+          cat > 'gradle/wrapper/gradle-wrapper.properties' <<'ORB_EOF'
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          ORB_EOF
+          mkdir -p "$(dirname 'settings.gradle.kts')"
+          cat > 'settings.gradle.kts' <<'ORB_EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "OrbBuddy"
+          include(":app")
+          ORB_EOF
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrbBuddy-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
